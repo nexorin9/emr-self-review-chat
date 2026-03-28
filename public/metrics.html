@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>系统监控 - 病历实时自审系统</title>
+  <style>
+    :root {
+      --primary: #2563eb;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --bg: #f8fafc;
+      --card-bg: #ffffff;
+      --text: #1e293b;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    h1 {
+      font-size: 1.75rem;
+      margin-bottom: 20px;
+      color: var(--text);
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 24px;
+    }
+
+    .refresh-btn {
+      background: var(--primary);
+      color: white;
+      border: none;
+      padding: 8px 16px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.875rem;
+    }
+
+    .refresh-btn:hover {
+      opacity: 0.9;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .card {
+      background: var(--card-bg);
+      border-radius: 8px;
+      padding: 20px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    }
+
+    .card-title {
+      font-size: 0.875rem;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .card-value {
+      font-size: 2rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .card-sub {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    .status-healthy {
+      color: var(--success);
+    }
+
+    .status-warning {
+      color: var(--warning);
+    }
+
+    .status-error {
+      color: var(--danger);
+    }
+
+    .metric-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 8px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .metric-row:last-child {
+      border-bottom: none;
+    }
+
+    .metric-label {
+      color: var(--text-muted);
+    }
+
+    .metric-value {
+      font-weight: 500;
+    }
+
+    .progress-bar {
+      width: 100%;
+      height: 8px;
+      background: var(--border);
+      border-radius: 4px;
+      overflow: hidden;
+      margin-top: 8px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: var(--primary);
+      transition: width 0.3s ease;
+    }
+
+    .progress-fill.success {
+      background: var(--success);
+    }
+
+    .progress-fill.warning {
+      background: var(--warning);
+    }
+
+    .progress-fill.danger {
+      background: var(--danger);
+    }
+
+    .error-rate {
+      margin-top: 8px;
+    }
+
+    .footer {
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.75rem;
+      margin-top: 24px;
+    }
+
+    .loading {
+      text-align: center;
+      padding: 40px;
+      color: var(--text-muted);
+    }
+
+    .error-msg {
+      background: #fef2f2;
+      color: var(--danger);
+      padding: 12px;
+      border-radius: 6px;
+      margin-bottom: 16px;
+    }
+
+    .section-title {
+      font-size: 1rem;
+      font-weight: 600;
+      margin-bottom: 12px;
+      color: var(--text);
+    }
+
+    .uptime {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .uptime-dot {
+      width: 8px;
+      height: 8px;
+      background: var(--success);
+      border-radius: 50%;
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.5; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>系统监控面板</h1>
+      <button class="refresh-btn" onclick="fetchMetrics()">刷新数据</button>
+    </div>
+
+    <div id="error-container"></div>
+
+    <div class="grid">
+      <div class="card">
+        <div class="card-title">服务状态</div>
+        <div class="uptime">
+          <span class="uptime-dot"></span>
+          <span id="health-status" class="card-value status-healthy">运行中</span>
+        </div>
+        <div class="card-sub">已运行 <span id="uptime">-</span></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">总请求数</div>
+        <div id="total-requests" class="card-value">-</div>
+        <div class="card-sub">过去1分钟: <span id="requests-per-min">-</span> 请求</div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">错误率</div>
+        <div id="error-rate" class="card-value">-</div>
+        <div class="progress-bar">
+          <div id="error-rate-bar" class="progress-fill" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">平均响应时间</div>
+        <div id="avg-response" class="card-value">-</div>
+        <div class="card-sub">最大: <span id="max-response">-</span> / 最小: <span id="min-response">-</span></div>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <div class="card-title">会话统计</div>
+        <div id="total-sessions" class="card-value">-</div>
+        <div class="card-sub">活跃会话: <span id="active-sessions">-</span></div>
+        <div class="card-sub">平均消息数/会话: <span id="avg-messages">-</span></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">缓存统计</div>
+        <div id="cache-size" class="card-value">-</div>
+        <div class="card-sub">命中率: <span id="cache-hit-rate">-</span></div>
+        <div class="card-sub">内存使用: <span id="cache-memory">-</span></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">缓存详情</div>
+        <div class="metric-row">
+          <span class="metric-label">命中次数</span>
+          <span id="cache-hits" class="metric-value">-</span>
+        </div>
+        <div class="metric-row">
+          <span class="metric-label">未命中次数</span>
+          <span id="cache-misses" class="metric-value">-</span>
+        </div>
+        <div class="metric-row">
+          <span class="metric-label">淘汰次数</span>
+          <span id="cache-evictions" class="metric-value">-</span>
+        </div>
+        <div class="metric-row">
+          <span class="metric-label">持久化模式</span>
+          <span id="cache-mode" class="metric-value">-</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer">
+      <p>病历实时自审系统监控面板 | 数据自动刷新间隔: 30秒</p>
+    </div>
+  </div>
+
+  <script>
+    const REFRESH_INTERVAL = 30000; // 30秒
+
+    async function fetchMetrics() {
+      try {
+        const response = await fetch('/metrics');
+        if (!response.ok) throw new Error('获取指标失败');
+
+        const result = await response.json();
+        if (!result.success) throw new Error(result.error);
+
+        updateUI(result.data);
+      } catch (error) {
+        showError(error.message);
+      }
+    }
+
+    function updateUI(data) {
+      // 健康状态
+      document.getElementById('health-status').textContent = data.uptime > 0 ? '运行中' : '未知';
+      document.getElementById('uptime').textContent = formatUptime(data.uptime);
+
+      // 请求指标
+      document.getElementById('total-requests').textContent = data.requests.totalRequests;
+      document.getElementById('requests-per-min').textContent = data.requests.requestsPerMinute;
+
+      // 错误率
+      const errorRate = (data.requests.errorRate * 100).toFixed(1);
+      document.getElementById('error-rate').textContent = errorRate + '%';
+      const errorBar = document.getElementById('error-rate-bar');
+      errorBar.style.width = Math.min(errorRate, 100) + '%';
+      errorBar.className = 'progress-fill ' + getErrorRateClass(data.requests.errorRate);
+
+      // 响应时间
+      document.getElementById('avg-response').textContent = data.requests.averageResponseTime.toFixed(0) + 'ms';
+      document.getElementById('max-response').textContent = data.requests.maxResponseTime.toFixed(0) + 'ms';
+      document.getElementById('min-response').textContent = data.requests.minResponseTime.toFixed(0) + 'ms';
+
+      // 会话统计
+      document.getElementById('total-sessions').textContent = data.sessions.totalSessions;
+      document.getElementById('active-sessions').textContent = data.sessions.activeSessions;
+      document.getElementById('avg-messages').textContent = data.sessions.averageMessagesPerSession.toFixed(1);
+
+      // 缓存统计
+      document.getElementById('cache-size').textContent = data.cache.size;
+      document.getElementById('cache-hit-rate').textContent = (data.cache.hitRate * 100).toFixed(1) + '%';
+      document.getElementById('cache-memory').textContent = formatBytes(data.cache.memoryUsage);
+      document.getElementById('cache-hits').textContent = data.cache.hits;
+      document.getElementById('cache-misses').textContent = data.cache.misses;
+      document.getElementById('cache-evictions').textContent = data.cache.evictions;
+      document.getElementById('cache-mode').textContent = data.cache.memoryOnly ? '仅内存' : '持久化';
+    }
+
+    function formatUptime(ms) {
+      const seconds = Math.floor(ms / 1000);
+      const days = Math.floor(seconds / 86400);
+      const hours = Math.floor((seconds % 86400) / 3600);
+      const minutes = Math.floor((seconds % 3600) / 60);
+      const secs = seconds % 60;
+
+      const parts = [];
+      if (days > 0) parts.push(days + '天');
+      if (hours > 0) parts.push(hours + '小时');
+      if (minutes > 0) parts.push(minutes + '分钟');
+      if (secs > 0 || parts.length === 0) parts.push(secs + '秒');
+
+      return parts.join('');
+    }
+
+    function formatBytes(bytes) {
+      if (bytes === 0) return '0 B';
+      const k = 1024;
+      const sizes = ['B', 'KB', 'MB', 'GB'];
+      const i = Math.floor(Math.log(bytes) / Math.log(k));
+      return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
+    }
+
+    function getErrorRateClass(rate) {
+      if (rate < 0.01) return 'success';
+      if (rate < 0.05) return 'warning';
+      return 'danger';
+    }
+
+    function showError(message) {
+      const container = document.getElementById('error-container');
+      container.innerHTML = '<div class="error-msg">' + message + '</div>';
+      setTimeout(() => container.innerHTML = '', 5000);
+    }
+
+    // 初始加载
+    fetchMetrics();
+
+    // 定时刷新
+    setInterval(fetchMetrics, REFRESH_INTERVAL);
+  </script>
+</body>
+</html>

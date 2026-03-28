@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= title %></title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <div class="container">
+    <header class="header">
+      <div class="theme-toggle-wrapper">
+        <button id="themeToggle" class="theme-toggle" title="切换主题">
+          <span class="theme-icon">🌙</span>
+        </button>
+      </div>
+      <h1>🩺 <%= title %></h1>
+      <p class="description"><%= description %></p>
+    </header>
+
+    <main class="main">
+      <!-- 草稿恢复提示 -->
+      <div id="draftRecoveryBanner" class="draft-recovery-banner">
+        <div class="draft-info">
+          <span class="icon">📝</span>
+          <span>检测到未保存的草稿</span>
+        </div>
+        <div class="draft-actions">
+          <button id="recoverDraftBtn" class="btn btn-primary">恢复草稿</button>
+          <button id="discardDraftBtn" class="btn btn-secondary">丢弃</button>
+        </div>
+      </div>
+
+      <div class="session-panel">
+        <div class="session-header">
+          <h2>会话管理</h2>
+          <button id="createSessionBtn" class="btn btn-primary">创建新会话</button>
+        </div>
+        <div id="sessionInfo" class="session-info hidden">
+          <p>会话ID: <span id="sessionId"></span></p>
+          <p>状态: <span id="sessionStatus" class="status active">活跃</span></p>
+        </div>
+      </div>
+
+      <div class="analysis-panel">
+        <div class="input-section">
+          <h2>📝 病历文本输入</h2>
+          <textarea
+            id="noteInput"
+            class="note-input"
+            placeholder="请输入病历文本片段进行实时自审...
+支持的文本类型：
+- 入院记录
+- 病程记录
+- 手术记录
+- 出院小结
+- 其他医疗文书"
+            rows="10"
+          ></textarea>
+
+          <!-- 草稿保存状态 -->
+          <div id="draftStatus" class="draft-status">
+            <span class="status-icon"></span>
+            <span class="status-text"></span>
+          </div>
+
+          <!-- 输入历史 -->
+          <div class="input-history-wrapper">
+            <button id="inputHistoryBtn" class="input-history-btn">📋 输入历史</button>
+            <div id="inputHistoryDropdown" class="input-history-dropdown">
+              <div class="input-history-empty">暂无历史记录</div>
+            </div>
+          </div>
+
+          <div class="input-actions">
+            <button id="analyzeBtn" class="btn btn-primary" disabled>
+              开始分析
+              <span class="shortcut-hint">Ctrl+Enter</span>
+            </button>
+            <button id="clearBtn" class="btn btn-secondary">清空</button>
+            <span class="shortcut-hint" style="align-self: center; margin-left: auto;">Ctrl+S 保存草稿</span>
+          </div>
+        </div>
+
+        <div id="resultSection" class="result-section hidden">
+          <h2>📊 分析结果</h2>
+          <div id="scoreCard" class="score-card">
+            <div class="score-main">
+              <span class="score-value" id="overallScore">--</span>
+              <span class="score-label">综合可信度</span>
+            </div>
+            <div class="score-detail">
+              <span class="score-level" id="scoreLevel">--</span>
+            </div>
+          </div>
+
+          <div id="issuesSection" class="issues-section">
+            <h3>⚠️ 发现的问题</h3>
+            <div id="issuesList" class="issues-list">
+              <p class="no-issues">未发现问题</p>
+            </div>
+          </div>
+
+          <div id="suggestionsSection" class="suggestions-section">
+            <h3>💡 整改建议</h3>
+            <div id="suggestionsList" class="suggestions-list">
+              <p class="no-suggestions">暂无建议</p>
+            </div>
+          </div>
+
+          <!-- 导出功能区 -->
+          <div id="exportSection" class="export-section">
+            <h3>📥 导出报告</h3>
+            <div class="export-buttons">
+              <button id="exportPdfBtn" class="btn btn-export" title="导出为 PDF">
+                <span class="btn-icon">📄</span> PDF
+              </button>
+              <button id="exportMarkdownBtn" class="btn btn-export" title="导出为 Markdown">
+                <span class="btn-icon">📝</span> Markdown
+              </button>
+              <button id="exportJsonBtn" class="btn btn-export" title="导出为 JSON">
+                <span class="btn-icon">{ }</span> JSON
+              </button>
+              <button id="copyClipboardBtn" class="btn btn-export" title="复制到剪贴板">
+                <span class="btn-icon">📋</span> 复制
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="history-panel">
+        <h2>💬 对话历史</h2>
+        <div id="chatHistory" class="chat-history">
+          <p class="no-history">暂无对话记录</p>
+        </div>
+      </div>
+    </main>
+
+    <footer class="footer">
+      <p>病历实时自审系统 v1.0.0 | 基于 LLM 的智能病历质控</p>
+    </footer>
+  </div>
+
+  <script src="/js/theme.js"></script>
+  <script src="/js/streaming.js"></script>
+  <script src="/js/export.js"></script>
+  <script src="/js/app.js"></script>
+</body>
+</html>

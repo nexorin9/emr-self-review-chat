@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>病历自审报告 - <%= report.metadata.noteId || '未命名' %></title>
+  <link rel="stylesheet" href="/reports/style.css">
+</head>
+<body>
+  <div class="report-container">
+    <header class="report-header">
+      <h1>📋 病历实时自审报告</h1>
+      <div class="report-meta">
+        <span>生成时间：<%= report.metadata.generatedAt.toLocaleString('zh-CN') %></span>
+        <% if (report.metadata.noteId) { %>
+        <span>病历ID：<%= report.metadata.noteId %></span>
+        <% } %>
+      </div>
+    </header>
+
+    <section class="score-overview">
+      <div class="overall-score <%= report.level === '优秀' || report.level === '良好' ? 'good' : report.level === '一般' ? 'average' : 'poor' %>">
+        <div class="score-value" style="color: <%= report.overallScore >= 90 ? '#10b981' : report.overallScore >= 75 ? '#22c55e' : report.overallScore >= 60 ? '#f59e0b' : '#ef4444' %>">
+          <%= report.overallScore %>
+        </div>
+        <div class="score-label">综合可信度评分</div>
+        <div class="score-level"><%= report.level %></div>
+      </div>
+      <div class="issue-summary">
+        <div class="summary-item high">
+          <span class="count"><%= report.metadata.highSeverityCount %></span>
+          <span class="label">高优先级问题</span>
+        </div>
+        <div class="summary-item medium">
+          <span class="count"><%= report.metadata.mediumSeverityCount %></span>
+          <span class="label">中优先级问题</span>
+        </div>
+        <div class="summary-item low">
+          <span class="count"><%= report.metadata.lowSeverityCount %></span>
+          <span class="label">低优先级问题</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="dimension-scores">
+      <h2>📊 各维度评分</h2>
+      <div class="dimensions-grid">
+        <% report.dimensionScores.forEach(function(d) { %>
+        <div class="dimension-card <%= d.score >= 75 ? 'excellent' : d.score >= 60 ? 'average' : 'poor' %>">
+          <div class="dimension-name">
+            <%= d.dimension === 'consistency' ? '一致性' :
+                d.dimension === 'completeness' ? '完整性' :
+                d.dimension === 'temporalLogic' ? '时间逻辑' :
+                d.dimension === 'contradiction' ? '矛盾检测' : d.dimension %>
+          </div>
+          <div class="dimension-score" style="color: <%= d.score >= 90 ? '#10b981' : d.score >= 75 ? '#22c55e' : d.score >= 60 ? '#f59e0b' : '#ef4444' %>">
+            <%= d.score %>
+          </div>
+          <div class="dimension-summary"><%= d.summary %></div>
+          <div class="dimension-issues"><%= d.issueCount %>个问题</div>
+        </div>
+        <% }); %>
+      </div>
+    </section>
+
+    <% if (report.issues && report.issues.length > 0) { %>
+    <section class="issues-section">
+      <h2>⚠️ 发现的问题（<%= report.issues.length %>项）</h2>
+      <div class="issues-list">
+        <% report.issues.forEach(function(issue, index) { %>
+        <div class="issue-card <%= issue.severity %>">
+          <div class="issue-header">
+            <span class="issue-index">#<%= index + 1 %></span>
+            <span class="issue-severity <%= issue.severity %>">
+              <%= issue.severity === 'high' ? '高' : issue.severity === 'medium' ? '中' : '低' %>优先级
+            </span>
+            <span class="issue-dimension">
+              <%= issue.dimension === 'consistency' ? '一致性' :
+                  issue.dimension === 'completeness' ? '完整性' :
+                  issue.dimension === 'temporalLogic' ? '时间逻辑' :
+                  issue.dimension === 'contradiction' ? '矛盾检测' : issue.dimension %>
+            </span>
+            <span class="issue-category"><%= issue.category %></span>
+          </div>
+          <div class="issue-description"><%= issue.description %></div>
+          <% if (issue.position) { %>
+          <div class="issue-position-info">
+            <span class="issue-position">位置：<%= issue.position %></span>
+          </div>
+          <% } else if (issue.position1 && issue.position2) { %>
+          <div class="issue-position-info">
+            <span class="issue-position">矛盾位置：<%= issue.position1 %> ↔ <%= issue.position2 %></span>
+          </div>
+          <% } %>
+        </div>
+        <% }); %>
+      </div>
+    </section>
+    <% } %>
+
+    <% if (report.suggestions && report.suggestions.length > 0) { %>
+    <section class="suggestions-section">
+      <h2>💡 整改建议</h2>
+      <ul class="suggestions-list">
+        <% report.suggestions.forEach(function(s) { %>
+        <li class="suggestion-item <%= s.priority %>"><%= s.text %></li>
+        <% }); %>
+      </ul>
+    </section>
+    <% } %>
+
+    <footer class="report-footer">
+      <p>本报告由病历实时自审对话系统自动生成，仅供参考</p>
+    </footer>
+  </div>
+</body>
+</html>

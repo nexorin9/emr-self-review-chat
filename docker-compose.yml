@@ -1,0 +1,116 @@
+# =============================================================================
+# EMR Self-Review Chat - Docker Compose Configuration
+# 病历实时自审对话系统
+# =============================================================================
+
+services:
+  # ---------------------------------------------------------------------------
+  # EMR Self-Review Web Service
+  # ---------------------------------------------------------------------------
+  emr-review:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: emr-self-review-chat
+    restart: unless-stopped
+    ports:
+      - "${APP_PORT:-3000}:3000"
+    environment:
+      # OpenAI Configuration
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - OPENAI_BASE_URL=${OPENAI_BASE_URL:-https://api.openai.com/v1}
+      - LLM_MODEL=${LLM_MODEL:-gpt-3.5-turbo}
+      - LLM_TEMPERATURE=${LLM_TEMPERATURE:-0.7}
+      - LLM_MAX_TOKENS=${LLM_MAX_TOKENS:-2000}
+
+      # Server Configuration
+      - PORT=${APP_PORT:-3000}
+      - NODE_ENV=production
+
+      # Redis Configuration (optional, for session scaling)
+      - REDIS_ENABLED=${REDIS_ENABLED:-false}
+      - REDIS_HOST=${REDIS_HOST:-redis}
+      - REDIS_PORT=${REDIS_PORT:-6379}
+
+      # Docker-specific
+      - DOCKER_CONTAINER=true
+    volumes:
+      # Mount data directory for persistent cache
+      - emr-data:/app/data
+      # Mount logs for debugging
+      - emr-logs:/app/logs
+      # Mount sample data (optional)
+      - ./data/sample-input:/app/data/sample-input:ro
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('http').get('http://localhost:3000/health', (r) => process.exit(r.statusCode === 200 ? 0 : 1))"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    networks:
+      - emr-network
+    depends_on:
+      - redis
+
+  # ---------------------------------------------------------------------------
+  # Redis (Optional - for session scaling)
+  # ---------------------------------------------------------------------------
+  redis:
+    image: redis:7-alpine
+    container_name: emr-redis
+    restart: unless-stopped
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redis-data:/data
+    command: redis-server --appendonly yes
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+    networks:
+      - emr-network
+    profiles:
+      - with-redis
+
+  # ---------------------------------------------------------------------------
+  # CLI Mode (one-off batch processing)
+  # ---------------------------------------------------------------------------
+  emr-review-cli:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: emr-self-review-cli
+    environment:
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - OPENAI_BASE_URL=${OPENAI_BASE_URL:-https://api.openai.com/v1}
+      - LLM_MODEL=${LLM_MODEL:-gpt-3.5-turbo}
+      - LLM_TEMPERATURE=${LLM_TEMPERATURE:-0.7}
+      - LLM_MAX_TOKENS=${LLM_MAX_TOKENS:-2000}
+      - NODE_ENV=production
+    volumes:
+      - ./data:/app/data
+    entrypoint: ["node", "dist/cli/index.js"]
+    profiles:
+      - cli
+    networks:
+      - emr-network
+
+# =============================================================================
+# Networks
+# =============================================================================
+networks:
+  emr-network:
+    driver: bridge
+
+# =============================================================================
+# Volumes
+# =============================================================================
+volumes:
+  emr-data:
+    driver: local
+  emr-logs:
+    driver: local
+  redis-data:
+    driver: local

@@ -1,0 +1,79 @@
+# =============================================================================
+# Docker Ignore - EMR Self-Review Chat
+# =============================================================================
+
+# Dependencies
+node_modules
+npm-debug.log
+package-lock.json
+
+# Build outputs
+dist
+build
+
+# Development files
+.git
+.gitignore
+.env
+.env.*
+!.env.example
+
+# IDE and editor
+.idea
+.vscode
+*.swp
+*.swo
+.DS_Store
+
+# Logs
+logs
+*.log
+
+# Cache
+.cache
+__pycache__
+*.pyc
+.ruff_cache
+.mypy_cache
+.pytest_cache
+
+# Test coverage
+coverage
+.nyc_output
+
+# Temporary files
+*.tmp
+*.temp
+*.swp
+*.swo
+
+# Documentation (not needed in container)
+*.md
+!README.md
+docs
+*.txt
+
+# Docker files (not needed in container)
+Dockerfile
+docker-compose*.yml
+.dockerignore
+docker-entrypoint.sh
+
+# Development tools
+tsconfig.json
+jest.config.js
+.eslintrc*
+.prettierrc
+
+# Sample data (can be mounted as volume)
+data/sample-input
+data/batch-input
+
+# GitHub
+.github
+
+# Round metadata (not project files)
+score.json
+progress.txt
+ideas.md
+research.md
